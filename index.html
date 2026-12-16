@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Success Skills · Instituto Suramericano Simón Bolívar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#26334F;--navy2:#1B2438;--oro:#E7B558;--marfil:#F8F4EC}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{min-height:100%;display:grid;place-items:center;padding:24px 16px;font-family:Nunito,sans-serif;color:var(--marfil);
+ background:radial-gradient(circle at 12% 15%,rgba(231,181,88,.16),transparent 42%),radial-gradient(circle at 88% 82%,rgba(78,134,188,.2),transparent 48%),linear-gradient(160deg,var(--navy),var(--navy2))}
+.card{width:100%;max-width:420px;padding:34px 30px 30px;border-radius:24px;border:1.5px solid rgba(231,181,88,.5);background:linear-gradient(150deg,rgba(231,181,88,.1),rgba(248,244,236,.03))}
+.eye{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--oro);display:flex;align-items:center;gap:9px}
+.eye i{width:9px;height:9px;border-radius:50%;background:var(--oro)}
+h1{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:40px;line-height:1;margin:10px 0 4px}
+h1 span{color:var(--oro)}
+.sub{color:rgba(248,244,236,.65);font-weight:600;font-size:15px;margin-bottom:24px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(248,244,236,.25);background:rgba(27,36,56,.6);color:var(--marfil);font:600 16px Nunito,sans-serif}
+input:focus{outline:2px solid var(--oro);outline-offset:1px;border-color:transparent}
+button{margin-top:22px;width:100%;padding:13px;border:0;border-radius:999px;background:var(--oro);color:var(--navy2);font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.err{min-height:1.4em;margin-top:12px;color:#F2A08F;font-weight:700;font-size:14px}
+</style></head><body>
+<form class="card" id="f" autocomplete="on" hidden>
+ <div class="eye"><i></i>Acceso privado</div>
+ <h1>Success <span>Skills</span></h1>
+ <p class="sub">Success Skills · Instituto Suramericano Simón Bolívar</p>
+ <label for="u">Usuario</label><input id="u" type="email" autocomplete="username" placeholder="correo@ejemplo.com" required>
+ <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+ <button id="b" type="submit">Entrar</button>
+ <p class="err" id="e" role="alert"></p>
+</form>
+<script>
+(function(){
+  const SALT='WTLTzary3y6vk8NzkIKDyQ==',WK='0UxI9Q7mV6J/qV7spC+qtrr6GTFcYo0ffvSJxiz9n8LYWREnyeszESQBjXyvuSk+OYPQjtPqAxr24MeO',ITER=310000,KEY='ss_k';
+  const de=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const en=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s);};
+  const f=document.getElementById('f'),e=document.getElementById('e'),b=document.getElementById('b');
+  async function abrir(kraw){
+    const k=await crypto.subtle.importKey('raw',kraw,'AES-GCM',false,['decrypt']);
+    const r=await fetch('app.bin',{cache:'no-cache'});if(!r.ok)throw new Error('app');
+    const d=new Uint8Array(await r.arrayBuffer());
+    const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12)));
+    document.open();document.write(html);document.close();
+  }
+  f.addEventListener('submit',async ev=>{
+    ev.preventDefault();e.textContent='';b.disabled=true;
+    try{
+      const u=document.getElementById('u').value.trim().toLowerCase(),p=document.getElementById('p').value;
+      const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u+':'+p),'PBKDF2',false,['deriveKey']);
+      const dk=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:de(SALT),iterations:ITER},base,{name:'AES-GCM',length:256},false,['unwrapKey']);
+      const w=de(WK);let k;
+      try{k=await crypto.subtle.unwrapKey('raw',w.slice(12),dk,{name:'AES-GCM',iv:w.slice(0,12)},{name:'AES-GCM'},true,['decrypt']);}
+      catch(x){e.textContent='Usuario o contraseña incorrectos';b.disabled=false;return;}
+      const kraw=await crypto.subtle.exportKey('raw',k);
+      try{sessionStorage.setItem(KEY,en(kraw));}catch(x){}
+      await abrir(kraw);
+    }catch(x){e.textContent='No se pudo abrir la app. Revisa tu conexión e intenta de nuevo.';b.disabled=false;}
+  });
+  /* si la pestaña ya tiene sesión, entra directo */
+  let g=null;try{g=sessionStorage.getItem(KEY);}catch(x){}
+  if(g)abrir(de(g)).catch(()=>{try{sessionStorage.removeItem(KEY);}catch(x){}f.hidden=false;});
+  else f.hidden=false;
+})();
+</script>
+</body></html>
