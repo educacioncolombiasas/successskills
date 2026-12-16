@@ -270,11 +270,15 @@ def main():
     # out/ se regenera completo; se conserva .git si lo hay
     os.makedirs(out, exist_ok=True)
     for n in os.listdir(out):
-        if n == ".git":
+        if n in (".git", "herramientas", "m"):
             continue
         p = os.path.join(out, n)
         shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
-    os.makedirs(os.path.join(out, "m"))
+    # m/ se limpia aparte: se quitan solo los assets que ya no usa la app
+    os.makedirs(os.path.join(out, "m"), exist_ok=True)
+    for n in os.listdir(os.path.join(out, "m")):
+        if n[:-4] not in ids:
+            os.remove(os.path.join(out, "m", n))
 
     dk = derivar(USUARIO, clave, salt)
     iv = hmac.new(k, b"wrap\0" + salt + dk, hashlib.sha256).digest()[:12]
